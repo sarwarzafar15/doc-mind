@@ -19,12 +19,13 @@ function App({initial}:{initial:Chat[]}){
  const [chats,setChats]=useState<Chat[]>(()=>initial.length?initial:[blank()])
  const [active,setActive]=useState(chats.find(c=>c.id===localStorage.active)?.id??chats[0].id)
  const [error,fail]=useState(''),[busy,wait]=useState(''),[query,search]=useState('')
- const [draft,type]=useState(''),[mobile,show]=useState(false),[drag,highlight]=useState(false)
+ const questionForm=useRef<HTMLFormElement>(null)
+ const [mobile,show]=useState(false),[drag,highlight]=useState(false)
  const [copied,mark]=useState(-1)
  const input=useRef<HTMLInputElement>(null),modal=useRef<HTMLDialogElement>(null),bottom=useRef<HTMLDivElement>(null)
  const chat=chats.find(c=>c.id===active)??chats[0], doc=chat.doc
  useEffect(()=>{bottom.current?.scrollIntoView({block:'end'})},[active,chat.turns.length,busy])
- function select(id:string){setActive(id);show(false);fail('');type('');mark(-1)}
+ function select(id:string){setActive(id);show(false);fail('');questionForm.current?.reset();mark(-1)}
  function update(next:Chat){
    setChats(all=>[next,...all.filter(c=>c.id!==next.id)])
  }
@@ -48,13 +49,14 @@ function App({initial}:{initial:Chat[]}){
    }catch(e){fail((e as Error).message)}finally{wait('')}
  }
  async function send(mode:Mode,question:string,retry=false){
-   if(!doc||busy||!question.trim())return
+   if(!doc||busy)return
+   if(!question.trim())return fail('Enter a question before sending.')
    wait(mode==='ask'?'Finding evidence…':'Reviewing all sections…');fail('')
    try{
      const turns=retry?chat.turns.slice(0,-1):chat.turns
      const result=await ask(doc,turns,mode,question.trim())
-     update({...chat,doc:result.doc,turns:[...turns,{question,mode,...result.reply}],updated:Date.now()})
-     if(mode==='ask'&&!retry)type('')
+     update({...chat,doc:result.doc,turns:[...turns,{question:question.trim(),mode,...result.reply}],updated:Date.now()})
+     if(mode==='ask'&&!retry)questionForm.current?.reset()
    }catch(e){fail((e as Error).message)}finally{wait('')}
  }
  const previous=useRef(initial)
@@ -117,9 +119,9 @@ function App({initial}:{initial:Chat[]}){
   <footer>{storageError&&<p role="alert">Storage unavailable. Changes may be lost on refresh.</p>}
   {busy&&<p role="status"><LoaderCircle className="animate-spin"/>{busy}</p>}
   {error&&<p role="alert">{error}</p>}
-  <form onSubmit={e=>{e.preventDefault();void send('ask',draft)}}>
-   <input aria-label="Question" disabled={!doc||!!busy} value={draft} maxLength={1500} onChange={e=>type(e.target.value)} placeholder={doc?'Ask about your document…':'Upload a document to start chatting'}/>
-   <button className="primary" title="Send" disabled={!doc||!!draft.trim()||!!busy}><ArrowUp/></button>
+  <form ref={questionForm} onSubmit={e=>{e.preventDefault();void send('ask',String(new FormData(e.currentTarget).get('question')??''))}}>
+   <input aria-label="Question" disabled={!doc||!!busy} name="question" required maxLength={1500} placeholder={doc?'Ask about your document…':'Upload a document to start chatting'}/>
+   <button className="primary" type="submit" title="Send" aria-label="Send question" disabled={!doc||!!busy}><ArrowUp/></button>
   </form>
   <small><ShieldCheck/>Gemini receives questions and excerpts. Document-wide actions send all text in batches. Use public files only.</small>
   </footer>

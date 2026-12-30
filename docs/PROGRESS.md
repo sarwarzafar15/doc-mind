@@ -19,3 +19,5 @@ GitHub main published via connector, confirmed backend, frontend, workflow and f
 Pending both URLs, clean production build, DOCX round trip, real model rank, memory measurement, Gemini answers, mobile live checks and restart recovery. No live deployment verified.
 ## Gemini migration
 Switched generation to Gemini 3.1 Flash-Lite. Local unittest discovery passed 12 tests including mocked Gemini request, skipped DOCX. Production build missing axios. Offline preview built successfully. Live key, Render builds and end-to-end answers remain unverified.
+## Chat submission fix
+User screenshot confirms deployed UI and indexed 14-page PDF. Form now reads question directly on submission. Edge offline build with mocked API passed direct field insertion, click, whitespace guard and follow-up submission. Local production build still blocked on axios. Cloudflare rebuild and real Gemini answer pending.
