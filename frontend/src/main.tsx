@@ -54,7 +54,7 @@ function App({initial}:{initial:Chat[]}){
    wait(mode==='ask'?'Finding evidence…':'Reviewing all sections…');fail('')
    try{
      const turns=retry?chat.turns.slice(0,-1):chat.turns
-     const result=await ask(doc,turns,mode,question.trim())
+     const result=await ask(chat.id,doc,turns,mode,question.trim())
      update({...chat,doc:result.doc,turns:[...turns,{question:question.trim(),mode,...result.reply}],updated:Date.now()})
      if(mode==='ask'&&!retry)questionForm.current?.reset()
    }catch(e){fail((e as Error).message)}finally{wait('')}
