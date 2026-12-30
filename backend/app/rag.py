@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+from threading import BoundedSemaphore
 import json
 import os
 import re
@@ -18,6 +20,23 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 EMPTY = "I couldn't find enough information in this document to answer that."
 TASKS = {"summary": "Summarize the main points.", "insights": "Identify key insights and risks.",
          "actions": "List explicit action items with owners and deadlines where given."}
+
+
+cpu_slots = BoundedSemaphore(max(1, int(os.getenv("MAX_CONCURRENT", 1))))
+question_slots = BoundedSemaphore(1)
+document_slots = BoundedSemaphore(1)
+QUEUE_WAIT = 12
+
+
+@contextmanager
+def capacity(slots):
+    if not slots.acquire(timeout=QUEUE_WAIT):
+        raise HTTPException(503, "Another request is still processing. Retry in a few seconds.",
+                            headers={"Retry-After": "5"})
+    try:
+        yield
+    finally:
+        slots.release()
 
 
 class Encoder:
@@ -120,7 +139,8 @@ def respond(index, request):
         if not query:
             raise HTTPException(422, "Enter a question.")
         context = request.history[-2:]
-        chunks = index.search(query + " " + " ".join(context)[-350:])
+        with capacity(cpu_slots):
+            chunks = index.search(query + " " + " ".join(context)[-350:])
         return grounded(generate(query, chunks, context), chunks)
     task = TASKS[request.mode]
     results = []

@@ -20,3 +20,5 @@ Mode defaults to ask. Other values are summary, insights and actions. Ask requir
 
 Errors include detail. Handle 410 by restoring the same chat's sections and retrying once. 413 indicates a size or token limit, 415 an unsupported extension, 422 invalid input, 429 rate or provider quota, 503 a busy or unconfigured service, 502 a provider error and 504 a timeout. Wait before retrying a busy service. Default limits are in backend/.env.example.
 Generation uses the Gemini OpenAI-compatible endpoint. Set GEMINI_API_KEY and GEMINI_MODEL on the API service only.
+
+Capacity waits up to 12 seconds per slot. A saturated slot returns 503 with Retry-After of 5 seconds. Gemini quota errors use 429.

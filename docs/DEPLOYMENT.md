@@ -8,3 +8,6 @@
 6. Create a second chat with unrelated text. Refresh and reopen both. After a service restart ask again and confirm automatic restoration. Repeat with text PDF, DOCX and a phone viewport. Record real URLs and results in PROGRESS.md.
 
 Free capacity and model quotas are limited. A sleeping API can delay first use. Check service logs without adding request bodies or secrets. CORS errors usually indicate swapped origins, a trailing path or an old frontend build. No persistent disks, hosted database or paid inference are required.
+
+## Current Railway and Cloudflare setup
+Railway docmind-api uses backend as root. Use the build and start commands in render.yaml and set GEMINI_API_KEY only on Railway. Set ALLOWED_ORIGINS to https://doc-mind.sarwarzafar.workers.dev. Keep MAX_CONCURRENT at 1 for CPU work. Verify /health and a cited answer after deployment. Cloudflare Workers builds frontend with npm install && npm run build and deploys with npx wrangler deploy --assets ./dist --name doc-mind --compatibility-date 2025-09-09. Set VITE_API_URL to the Railway API origin at build time.

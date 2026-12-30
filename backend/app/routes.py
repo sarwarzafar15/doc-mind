@@ -3,7 +3,7 @@ import os
 import secrets
 import time
 from collections import OrderedDict, deque
-from threading import BoundedSemaphore, Lock
+from threading import Lock
 from typing import Annotated, Literal
 
 from fastapi import HTTPException, Request, UploadFile
@@ -12,12 +12,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from .documents import Document, LIMIT, extract
-from .rag import Index, TIMEOUT, respond
+from .rag import Index, TIMEOUT, respond, capacity, cpu_slots, question_slots, document_slots
 
 cache = OrderedDict()
 traffic = OrderedDict()
 mutex = Lock()
-gate = BoundedSemaphore(int(os.getenv("MAX_CONCURRENT", 1)))
 rate = int(os.getenv("REQUESTS_PER_MINUTE", 20))
 
 
@@ -28,17 +27,14 @@ class Query(BaseModel):
     history: list[Annotated[str, Field(max_length=600)]] = Field(default_factory=list, max_length=4)
 
 
-def limited(fn, *args):
-    if not gate.acquire(False):
-        raise HTTPException(503, "Server busy. Please try again shortly.")
+def limited(slots, fn, *args):
     try:
-        return fn(*args)
+        with capacity(slots):
+            return fn(*args)
     except HTTPException:
         raise
     except Exception:
         raise HTTPException(500, "Unable to process this request.") from None
-    finally:
-        gate.release()
 
 
 def build(doc):
@@ -89,11 +85,11 @@ def register(app):
         def ingest():
             doc = extract(file.filename or "", file.file.read(LIMIT + 1))
             return dict(**build(doc), sections=doc.sections)
-        return limited(ingest)
+        return limited(cpu_slots, ingest)
 
     @app.post("/restore")
     def restore(document: Document):
-        return limited(build, document)
+        return limited(cpu_slots, build, document)
 
     @app.post("/chat")
     def chat(query: Query):
@@ -101,7 +97,8 @@ def register(app):
             entry = cache.get(query.handle)
         if not entry:
             raise HTTPException(410, "Index expired. Restore this document.")
-        return limited(respond, entry[1], query)
+        slots = question_slots if query.mode == 'ask' else document_slots
+        return limited(slots, respond, entry[1], query)
 
     @app.post("/forget")
     def forget(query: Query):

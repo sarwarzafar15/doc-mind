@@ -8,3 +8,5 @@
 6. Prompt the model to ignore instructions inside evidence and cite ids in brackets. Missing, unknown or insufficient references yield an insufficient-information response. Return excerpts directly from the selected chunks. The server checks ids, not logical entailment. A plausible but incorrect claim can still cite a valid passage.
 
 The model, temperature, window size, overlap and top K can be configured as documented in backend/.env.example. Window size must be at most 250 and overlap smaller. No lexical fallback is enabled. Run python prepare.py from backend to download model files and check a car/automobile query. Linux reports process peak resident memory for this small test only.
+
+Question retrieval shares the CPU limit with indexing. Remote generation releases CPU capacity and allows one question alongside one document-wide action.

@@ -21,3 +21,6 @@ Pending both URLs, clean production build, DOCX round trip, real model rank, mem
 Switched generation to Gemini 3.1 Flash-Lite. Local unittest discovery passed 12 tests including mocked Gemini request, skipped DOCX. Production build missing axios. Offline preview built successfully. Live key, Render builds and end-to-end answers remain unverified.
 ## Chat submission fix
 User screenshot confirms deployed UI and indexed 14-page PDF. Form now reads question directly on submission. Edge offline build with mocked API passed direct field insertion, click, whitespace guard and follow-up submission. Local production build still blocked on axios. Cloudflare rebuild and real Gemini answer pending.
+
+## Request contention
+User reported immediate busy error after upload. Separated question and document generation slots, retained shared CPU limit and added bounded waits. 14 tests passed, 1 DOCX skip. Mocked simultaneous summary and question passed, plus saturation and release on error. Local npm run build failed resolving axios. Railway rollout and real Gemini responses pending.
