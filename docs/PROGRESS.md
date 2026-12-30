@@ -27,3 +27,4 @@ User reported immediate busy error after upload. Separated question and document
 
 ## Neon migration
 User reports Railway variable configured. Backend discovery passed 18 tests after separating history rate limits. DOCX and live PostgreSQL tests skipped locally. SQLite exercised revision checks and isolation. Offline frontend build passed. Edge with mock storage passed upload, reload, token continuity and deletion after two browser startup timeouts. Production npm build still missing axios and registry DNS failed. PostgreSQL service test added to CI. Actual Railway/Neon writes and Cloudflare refresh pending.
+Live verification 2026-12-30: Railway /storage returned neon. Cloudflare displayed Neon in a separate browser profile. Uploaded synthetic samples/launch.txt, received the expected Gemini answer with citation, waited for save and reloaded. Document, question, answer and source reference all survived reload. Legacy import not exercised on live user data.
