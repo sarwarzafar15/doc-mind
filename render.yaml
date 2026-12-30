@@ -12,10 +12,10 @@ services:
         value: "3.13.5"
       - key: ALLOWED_ORIGINS
         sync: false
-      - key: GROQ_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
-      - key: GROQ_MODEL
-        value: openai/gpt-oss-20b
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
   - type: web
     name: docmind-web
     runtime: static
@@ -25,4 +25,3 @@ services:
     envVars:
       - key: VITE_API_URL
         sync: false
-

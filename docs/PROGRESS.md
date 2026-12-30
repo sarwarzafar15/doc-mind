@@ -16,4 +16,6 @@ Additional PDF test verified original page 2 after blank page 1. Latest local di
 ## 7 · Publishing
 GitHub main published via connector, confirmed backend, frontend, workflow and free Render Blueprint files. YAML parsed locally. Local .git initialization blocked by workspace permissions. Render account connection and secret entry pending user action.
 ## 8 · Live verification
-Pending both URLs, clean production build, DOCX round trip, real model rank, memory measurement, Groq answers, mobile live checks and restart recovery. No live deployment verified.
+Pending both URLs, clean production build, DOCX round trip, real model rank, memory measurement, Gemini answers, mobile live checks and restart recovery. No live deployment verified.
+## Gemini migration
+Switched generation to Gemini 3.1 Flash-Lite. Local unittest discovery passed 12 tests including mocked Gemini request, skipped DOCX. Production build missing axios. Offline preview built successfully. Live key, Render builds and end-to-end answers remain unverified.

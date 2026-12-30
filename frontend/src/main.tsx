@@ -121,13 +121,12 @@ function App({initial}:{initial:Chat[]}){
    <input aria-label="Question" disabled={!doc||!!busy} value={draft} maxLength={1500} onChange={e=>type(e.target.value)} placeholder={doc?'Ask about your document…':'Upload a document to start chatting'}/>
    <button className="primary" title="Send" disabled={!doc||!!draft.trim()||!!busy}><ArrowUp/></button>
   </form>
-  <small><ShieldCheck/>Groq receives questions and excerpts. Document-wide actions send all text in batches. Use public files only.</small>
+  <small><ShieldCheck/>Gemini receives questions and excerpts. Document-wide actions send all text in batches. Use public files only.</small>
   </footer>
  </main>
  <dialog ref={modal}><button className="float-right" title="Close" onClick={()=>modal.current?.close()}><X/></button><h2>Settings</h2>
- <p>Chats and extracted text stay in this browser profile and do not sync across devices. Anyone using this profile can read them. The server processes uploads and holds temporary indexes. Groq receives excerpts and recent context.</p>
+ <p>Chats and extracted text stay in this browser profile and do not sync across devices. Anyone using this profile can read them. The server processes uploads and holds temporary indexes. Gemini receives excerpts and recent context.</p>
  <button disabled={!!busy} onClick={()=>remove(chats)}><Trash2/>Clear all chats and documents</button></dialog>
  </div>
 }
 loadChats().catch(()=>[]).then(initial=>createRoot(document.getElementById('root')!).render(<App initial={initial}/>))
-

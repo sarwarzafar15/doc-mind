@@ -49,9 +49,18 @@ class Pipeline(unittest.TestCase):
         restored = c.post("/restore", json=dict(sections=a["sections"])).json()
         self.assertEqual(ask(restored).json()["sources"][0]["text"], "cat")
 
-    @patch.dict("os.environ", GROQ_API_KEY="synthetic")
+    @patch.dict("os.environ", GEMINI_API_KEY="synthetic")
     @patch("app.rag.httpx.post", return_value=Mock(status_code=429))
     def test_quota(self, post, _):
         with self.assertRaises(HTTPException) as ctx:
             generate("question", [])
         self.assertEqual(ctx.exception.status_code, 429)
+
+    @patch.dict("os.environ", GEMINI_API_KEY="synthetic", GEMINI_MODEL="gemini-3.1-flash-lite")
+    @patch("app.rag.httpx.post")
+    def test_gemini(self, post, _):
+        post.return_value.json.return_value = {"choices": [{"message": {"content": "Pilot [1]"}}]}
+        self.assertEqual(generate("question", []), "Pilot [1]")
+        self.assertEqual(post.call_args.args[0], "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer synthetic")
+        self.assertEqual(post.call_args.kwargs["json"]["model"], "gemini-3.1-flash-lite")

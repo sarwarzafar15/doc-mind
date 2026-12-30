@@ -84,26 +84,26 @@ For synthesis keep original citations and omit unsupported points."""
 
 
 def generate(task, evidence, history=()):
-    key = os.getenv("GROQ_API_KEY")
+    key = os.getenv("GEMINI_API_KEY")
     if not key:
-        raise HTTPException(503, "Groq is not configured on the server.")
-    payload = dict(model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
-                   temperature=float(os.getenv("TEMPERATURE", "0.1")), max_completion_tokens=1400,
+        raise HTTPException(503, "Gemini is not configured on the server.")
+    payload = dict(model=os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite"),
+                   temperature=float(os.getenv("TEMPERATURE", "0.1")), max_tokens=1400,
                    messages=[dict(role="system", content=SYSTEM),
                              dict(role="user", content=json.dumps(dict(task=task, history=history,
                                                                       evidence=evidence)))])
     try:
-        response = httpx.post("https://api.groq.com/openai/v1/chat/completions",
+        response = httpx.post("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                               headers={"Authorization": "Bearer " + key}, json=payload, timeout=TIMEOUT)
         if response.status_code == 429:
-            raise HTTPException(429, "Groq quota reached. Please retry later.")
+            raise HTTPException(429, "Gemini quota reached. Please retry later.")
         response.raise_for_status()
         answer = response.json()["choices"][0]["message"]["content"].strip()
         return answer
     except httpx.TimeoutException:
-        raise HTTPException(504, "Groq timed out. Try again.") from None
+        raise HTTPException(504, "Gemini timed out. Try again.") from None
     except (httpx.HTTPError, KeyError, IndexError, TypeError, AttributeError, ValueError):
-        raise HTTPException(502, "Groq request failed. Check the server model and key.") from None
+        raise HTTPException(502, "Gemini request failed. Check the server model and key.") from None
 
 
 def grounded(answer, chunks):

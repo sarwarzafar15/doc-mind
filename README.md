@@ -17,7 +17,7 @@ py -3.13 -m venv .venv
 Copy-Item .env.example .env
 ```
 
-For first setup only, enter a free GroqCloud API key in backend/.env. Keep that file private. On Linux or macOS substitute python3.13, .venv/bin/python and cp. The first prepare step needs internet access for the tokenizer and the quantized MiniLM model.
+For first setup only, enter a free Gemini API key in backend/.env. Keep that file private. On Linux or macOS substitute python3.13, .venv/bin/python and cp. The first prepare step needs internet access for the tokenizer and the quantized MiniLM model.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -40,13 +40,13 @@ Open http://localhost:5173. The default API is http://localhost:8000. Set VITE_A
 
 Upload [the synthetic Willow brief](samples/launch.txt). Ask who prints the cards, check the excerpt and ask what the budget is. Try a second document in New chat, then refresh and return to the first chat. Use Settings to clear chats. No login, cross-device sync, OCR or multi-document search.
 
-Use public or synthetic data only. Extracted content is saved unencrypted in the browser. The API temporarily processes uploads. Questions, recent context and relevant passages are sent to Groq. Full-document actions send all indexed text in batches. Inspect citations before relying on model output.
+Use public or synthetic data only. Extracted content is saved unencrypted in the browser. The API temporarily processes uploads. Questions, recent context and relevant passages are sent to Gemini. Full-document actions send all indexed text in batches. Inspect citations before relying on model output.
 
 ## Repository guide
 
 | Location | Purpose |
 | --- | --- |
-| backend/app | FastAPI routes, file validation, MiniLM and Groq |
+| backend/app | FastAPI routes, file validation, MiniLM and Gemini |
 | backend/tests | Synthetic unit and integration tests |
 | backend/prepare.py | Model download, ranking and peak memory check |
 | frontend/src | React workspace, API client, storage, themes |
