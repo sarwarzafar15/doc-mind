@@ -12,3 +12,8 @@ Implemented themes, sidebar, search, file drop, actions and citations. npm insta
 IndexedDB and reindex retry integrated. Offline build passed. Production build failed resolving axios after registry DNS failure.
 ## 6 · Integration
 Edge headless, 390px: offline preview passed synthetic upload, 410 reconstruction, citation, second chat, refresh and reopen with mocked endpoints. Chrome failed to launch. GitHub workflow present but no run reported.
+Additional PDF test verified original page 2 after blank page 1. Latest local discovery 11 pass and 1 skipped.
+## 7 · Publishing
+GitHub main published via connector, confirmed backend, frontend, workflow and free Render Blueprint files. YAML parsed locally. Local .git initialization blocked by workspace permissions. Render account connection and secret entry pending user action.
+## 8 · Live verification
+Pending both URLs, clean production build, DOCX round trip, real model rank, memory measurement, Groq answers, mobile live checks and restart recovery. No live deployment verified.
