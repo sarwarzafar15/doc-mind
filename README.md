@@ -57,3 +57,5 @@ Use public or synthetic data only. Neon stores extracted text, replies and citat
 
 [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Progress](docs/PROGRESS.md) · [RAG](docs/RAG_PIPELINE.md) · [API](docs/API.md) · [Render deployment](docs/DEPLOYMENT.md)
 
+## Relational storage
+Neon uses SQLAlchemy, Alembic and pgvector. Startup verifies the migration before committing. See docs/DEPLOYMENT.md for the recovery copy and docs/ARCHITECTURE.md for the six tables.

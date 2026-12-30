@@ -3,6 +3,7 @@ import * as local from './legacy'
 
 let token = ''
 let revision = 0
+let incremental = false
 export let cloud = false
 let lastSaved: Chat[] = []
 let queue = Promise.resolve()
@@ -21,7 +22,8 @@ async function request(path:string, body:unknown) {
 export async function loadChats():Promise<Chat[]> {
   const result = await fetch(base+'/storage',{cache:'no-store',signal:AbortSignal.timeout(30000)})
   if(!result.ok) throw Error('Storage service unavailable')
-  const {mode} = await result.json()
+  const {mode,schema} = await result.json()
+  incremental = schema==='001_relational'
   cloud = mode==='neon'
   if(!cloud){
     if(mode!=='local'||localStorage.workspaceToken) throw Error('Neon connection is not configured.')
@@ -43,7 +45,14 @@ export function persist(next:Chat[]) {
     if(cloud){
       const chats = next.filter(c=>c.doc || c.turns.length || c.title!=='New chat')
       if(!revision && !chats.length) return
-      const result = await request('save',{revision,chats})
+      const order = chats.map(c=>c.id)
+      const current = new Set(order)
+      const old = new Set(lastSaved)
+      const removed = lastSaved.filter(c=>!current.has(c.id)).map(c=>c.id)
+      const changed = chats.filter(c=>!old.has(c))
+      const result = incremental
+        ? await request('patch',{revision,order,removed,chats:changed})
+        : await request('save',{revision,chats})
       revision = result.revision
     } else {
       await local.persist(next,lastSaved)

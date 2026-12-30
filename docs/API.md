@@ -24,4 +24,8 @@ Generation uses the Gemini OpenAI-compatible endpoint. Set GEMINI_API_KEY and GE
 Capacity waits up to 12 seconds per slot. A saturated slot returns 503 with Retry-After of 5 seconds. Gemini quota errors use 429.
 
 ## History
-GET /storage reports configured mode (neon or local), not database readiness. POST /history/load with {} returns {revision,chats}. POST /history/save accepts that shape and atomically increments revision. Both require Authorization Bearer followed by 64 random lowercase hex characters. Never log this header. Revision 0 inserts a workspace. Stale writes return 409. Saving an empty list clears the stored conversations. Limit 4 MiB serialized chat data, with 413 for overflow. Storage errors return generic 503. History has a separate rate limit.
+GET /storage checks the relational schema in Neon mode and reports schema 001_relational and retrieval pgvector. Local mode uses browser storage. POST /history/load with {} returns {revision,chats}. POST /history/save accepts that shape and atomically increments revision. Both require Authorization Bearer followed by 64 random lowercase hex characters. Never log this header. Revision 0 inserts a workspace. Stale writes return 409. Saving an empty list clears the stored conversations. Limit 4 MiB serialized chat data, with 413 for overflow. Storage errors return generic 503. History has a separate rate limit.
+
+POST /history/patch takes revision, chats (changed records only), order (all surviving chat UUIDs), and removed (deleted UUIDs). Requires the workspace bearer token and returns the new revision. Order must exactly match the resulting set. POST /history/save is retained for compatibility. The UI still loads all chats on opening the workspace.
+
+In Neon mode send the bearer token on /upload, /chat, /forget and /restore. Include chat_id (the conversation UUID) in /chat to search persisted chunks. Pending uploads can use the same profile's short-lived handle.

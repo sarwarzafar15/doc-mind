@@ -1,60 +1,19 @@
-"""Anonymous workspace storage. Only a digest of the bearer token reaches Neon."""
+"""Workspace access and browser-compatible history API."""
 import hashlib
-import json
+
 import os
 import re
-from contextlib import contextmanager
-from functools import lru_cache
-from threading import BoundedSemaphore
-from typing import Literal
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
-from .documents import Document, Section
+from .contracts import Changes, Snapshot
+from .database import transaction
+from .models import Workspace
+from .repository import rows, serialize, sync
 
 router = APIRouter()
-connections = BoundedSemaphore(4)
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS docmind_history (
-    owner_hash TEXT PRIMARY KEY,
-    revision BIGINT NOT NULL,
-    chats TEXT NOT NULL,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-)
-"""
-
-
-class Attachment(Document):
-    name: str = Field(max_length=512)
-    handle: str = Field(min_length=32, max_length=64)
-    chunks: int = Field(ge=1, le=120)
-    bytes: int = Field(ge=1)
-
-
-class Source(Section):
-    id: int = Field(ge=1, le=120)
-
-
-class Turn(BaseModel):
-    question: str = Field(max_length=1500)
-    mode: Literal["summary", "insights", "actions", "ask"]
-    answer: str = Field(max_length=60000)
-    sources: list[Source] = Field(max_length=120)
-
-
-class Chat(BaseModel):
-    id: UUID
-    title: str = Field(max_length=512)
-    updated: int = Field(ge=0)
-    doc: Attachment | None = None
-    turns: list[Turn]
-
-
-class Snapshot(BaseModel):
-    revision: int = Field(ge=0, lt=2**63 - 1)
-    chats: list[Chat]
 
 
 def owner(authorization: str = Header(default="")):
@@ -63,68 +22,63 @@ def owner(authorization: str = Header(default="")):
     return hashlib.sha256(authorization[7:].encode()).hexdigest()
 
 
-@lru_cache(maxsize=1)
-def initialize():
-    with connect() as db:
-        db.execute(SCHEMA)
-
-
-def connect():
-    import psycopg
-    return psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=8,
-                           sslmode="require", prepare_threshold=None)
-
-
-@contextmanager
-def transaction():
-    if not connections.acquire(timeout=3):
-        raise HTTPException(503, "History busy. Retry shortly.")
-    try:
-        initialize()
-        with connect() as db:
-            db.execute("SET LOCAL statement_timeout = '10s'")
-            yield db
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(503, "History unavailable. Check the database connection.") from None
-    finally:
-        connections.release()
-
-
 @router.get("/storage")
 def status():
-    return {"mode": "neon" if os.getenv("DATABASE_URL") else "local"}
+    if not os.getenv("DATABASE_URL"):
+        return {"mode": "local"}
+    with transaction() as session:
+        session.execute(select(Workspace.revision).limit(1))
+    return {"mode": "neon", "schema": "001_relational", "retrieval": "pgvector"}
 
 
 @router.post("/history/load")
 def load(key: str = Depends(owner)):
-    with transaction() as db:
-        row = db.execute("SELECT revision, chats FROM docmind_history WHERE owner_hash = %s",
-                         (key,)).fetchone()
-        if not row:
+    with transaction() as session:
+        workspace = session.get(Workspace, key, with_for_update={"read": True})
+        if not workspace:
             return {"revision": 0, "chats": []}
-        return {"revision": row[0], "chats": json.loads(row[1])}
+        return {"revision": workspace.revision, "chats": [serialize(r) for r in rows(session, key)]}
 
 
 @router.post("/history/save")
 def save(snapshot: Snapshot, key: str = Depends(owner)):
+    return write(snapshot, key)
+
+
+@router.post("/history/patch")
+def patch(changes: Changes, key: str = Depends(owner)):
+    return write(changes, key)
+
+
+def write(snapshot, key):
+    from .routes import cached_index
     if len(set(c.id for c in snapshot.chats)) != len(snapshot.chats):
         raise HTTPException(422, "Duplicate conversation.")
-    chats = json.dumps([c.model_dump(mode="json", exclude_none=True) for c in snapshot.chats],
-                       ensure_ascii=False, separators=(",", ":"))
-    if len(chats.encode()) > 4 * 1024**2:
+    if len(snapshot.model_dump_json(exclude_none=True).encode()) > 4 * 1024**2:
         raise HTTPException(413, "History exceeds 4 MiB. Remove older chats and retry.")
-    with transaction() as db:
-        if snapshot.revision == 0:
-            row = db.execute(
-                "INSERT INTO docmind_history(owner_hash, revision, chats) VALUES (%s, 1, %s) "
-                "ON CONFLICT (owner_hash) DO NOTHING RETURNING revision", (key, chats)).fetchone()
+    conflict = HTTPException(409, "History changed in another tab. Reload before editing.")
+    with transaction() as session:
+        workspace = session.get(Workspace, key, with_for_update=True)
+        if workspace is None:
+            if snapshot.revision:
+                raise conflict
+            workspace = Workspace(owner_hash=key, revision=0)
+            session.add(workspace)
+            try:
+                session.flush()
+            except IntegrityError:
+                raise conflict from None
+        if workspace.revision != snapshot.revision:
+            raise conflict
+        workspace.revision += 1
+        if isinstance(snapshot, Changes):
+            changed = {c.id for c in snapshot.chats}
+            removed = set(snapshot.removed)
+            order = [str(cid) for cid in snapshot.order]
+            if changed & removed or len(set(order)) != len(order):
+                raise HTTPException(422, "Invalid conversation changes.")
+            sync(session, key, snapshot.chats, cached=cached_index, order=order,
+                 removed={str(cid) for cid in removed})
         else:
-            row = db.execute(
-                "UPDATE docmind_history SET chats = %s, revision = revision + 1, "
-                "updated_at = CURRENT_TIMESTAMP WHERE owner_hash = %s AND revision = %s "
-                "RETURNING revision", (chats, key, snapshot.revision)).fetchone()
-        if not row:
-            raise HTTPException(409, "History changed in another tab. Reload before editing.")
-        return {"revision": row[0]}
+            sync(session, key, snapshot.chats, cached=cached_index)
+        return {"revision": workspace.revision}

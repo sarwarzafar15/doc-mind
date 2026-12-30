@@ -5,6 +5,9 @@ import time
 from collections import OrderedDict, deque
 from threading import Lock
 from typing import Annotated, Literal
+from uuid import UUID
+from .history import owner
+from .search import saved_index
 
 from fastapi import HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -21,6 +24,7 @@ rate = int(os.getenv("REQUESTS_PER_MINUTE", 20))
 
 
 class Query(BaseModel):
+    chat_id: UUID | None = None
     handle: str = Field(min_length=32, max_length=64)
     mode: Literal["ask", "summary", "actions", "insights"] = "ask"
     question: str = Field(default="", max_length=1500)
@@ -37,14 +41,29 @@ def limited(slots, fn, *args):
         raise HTTPException(500, "Unable to process this request.") from None
 
 
-def build(doc):
+def workspace(request):
+    auth = request.headers.get("authorization")
+    return owner(auth) if auth else None
+
+
+def build(doc, key=None):
     index = Index(doc)
+    index.sections = doc.sections
+    index.workspace = key
     handle = secrets.token_urlsafe(32)
     with mutex:
         cache[handle] = (time.monotonic(), index)
         while len(cache) > 8:
             cache.popitem(last=False)
     return dict(handle=handle, chunks=len(index.chunks))
+
+
+def cached_index(doc):
+    with mutex:
+        entry = cache.get(doc.handle)
+    if entry and entry[1].sections == doc.sections:
+        return entry[1]
+    return None
 
 
 def register(app):
@@ -82,27 +101,36 @@ def register(app):
         return response
 
     @app.post("/upload")
-    def upload(file: UploadFile):
+    def upload(file: UploadFile, request: Request):
         def ingest():
             doc = extract(file.filename or "", file.file.read(LIMIT + 1))
-            return dict(**build(doc), sections=doc.sections)
+            return dict(**build(doc, workspace(request)), sections=doc.sections)
         return limited(cpu_slots, ingest)
 
     @app.post("/restore")
-    def restore(document: Document):
-        return limited(cpu_slots, build, document)
+    def restore(document: Document, request: Request):
+        return limited(cpu_slots, build, document, workspace(request))
 
     @app.post("/chat")
-    def chat(query: Query):
-        with mutex:
-            entry = cache.get(query.handle)
-        if not entry:
-            raise HTTPException(410, "Index expired. Restore this document.")
-        slots = question_slots if query.mode == 'ask' else document_slots
-        return limited(slots, respond, entry[1], query)
+    def chat(query: Query, request: Request):
+        index = None
+        if query.chat_id and os.getenv("DATABASE_URL"):
+            key = owner(request.headers.get("authorization", ""))
+            index = saved_index(key, query.chat_id, query.handle)
+        # An upload can be queried before its first history save commits.
+        if index is None:
+            with mutex:
+                entry = cache.get(query.handle)
+            if not entry or entry[1].workspace != workspace(request):
+                raise HTTPException(410, "Index expired. Restore this document.")
+            index = entry[1]
+        slots = question_slots if query.mode == "ask" else document_slots
+        return limited(slots, respond, index, query)
 
     @app.post("/forget")
-    def forget(query: Query):
+    def forget(query: Query, request: Request):
         with mutex:
-            cache.pop(query.handle, None)
+            entry = cache.get(query.handle)
+            if entry and entry[1].workspace == workspace(request):
+                cache.pop(query.handle, None)
         return {"ok": True}

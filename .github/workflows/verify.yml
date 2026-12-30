@@ -6,7 +6,7 @@ jobs:
   backend:
     services:
       postgres:
-        image: postgres:17
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
@@ -38,4 +38,3 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npm run build
-

@@ -144,8 +144,9 @@ def respond(index, request):
         return grounded(generate(query, chunks, context), chunks)
     task = TASKS[request.mode]
     results = []
-    for i in range(0, len(index.chunks), 16):
-        batch = index.chunks[i:i+16]
+    chunks = index.chunks
+    for i in range(0, len(chunks), 16):
+        batch = chunks[i:i+16]
         part = grounded(generate(task, batch), batch)
         if part["sources"]:
             results.append(part)

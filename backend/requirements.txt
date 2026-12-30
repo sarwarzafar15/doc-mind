@@ -10,3 +10,5 @@ numpy>=2,<3
 onnxruntime>=1.21,<2
 tokenizers>=0.21,<1
 psycopg[binary]>=3.2,<4
+SQLAlchemy>=2.0.40,<2.1
+alembic>=1.16,<2

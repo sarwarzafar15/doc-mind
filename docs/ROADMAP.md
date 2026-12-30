@@ -8,3 +8,4 @@
 7. Publish to the specified GitHub repo and provision free Render services.
 8. Verify a real upload and cited answer on the live URL, refresh, restore and record results.
 9. Move persistence to Neon with per-profile access, explicit legacy import and optimistic concurrency.
+10. Normalize workspace storage and persist searchable MiniLM vectors in PostgreSQL.
