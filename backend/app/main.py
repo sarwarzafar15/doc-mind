@@ -13,7 +13,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[s.strip().rstrip("/") for s in origins.split(",") if s.strip() and "*" not in s],
     allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -29,3 +29,5 @@ def health() -> Health:
 
 from .routes import register
 register(app)
+from .history import router
+app.include_router(router)

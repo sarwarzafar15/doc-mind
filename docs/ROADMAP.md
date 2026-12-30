@@ -7,3 +7,4 @@
 6. Test isolation, recovery, failure states, mobile layout and production build.
 7. Publish to the specified GitHub repo and provision free Render services.
 8. Verify a real upload and cited answer on the live URL, refresh, restore and record results.
+9. Move persistence to Neon with per-profile access, explicit legacy import and optimistic concurrency.

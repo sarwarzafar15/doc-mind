@@ -1,29 +1,69 @@
-import type {Chat} from './api'
+import {base, type Chat} from './api'
+import * as local from './legacy'
 
-let db:IDBDatabase
-export async function loadChats():Promise<Chat[]>{
-  db=await new Promise<IDBDatabase>((resolve,reject)=>{
-    const open=indexedDB.open('docmind',1)
-    open.onupgradeneeded=()=>open.result.createObjectStore('chats',{keyPath:'id'})
-    open.onsuccess=()=>resolve(open.result)
-    open.onerror=()=>reject(open.error)
+let token = ''
+let revision = 0
+export let cloud = false
+let lastSaved: Chat[] = []
+let queue = Promise.resolve()
+
+async function request(path:string, body:unknown) {
+  const response = await fetch(base+'/history/'+path, {
+    method:'POST', cache:'no-store', signal:AbortSignal.timeout(30000),
+    headers:{'Content-Type':'application/json', Authorization:'Bearer '+token},
+    body:JSON.stringify(body)
   })
-  return new Promise((resolve,reject)=>{
-    const request=db.transaction('chats').objectStore('chats').getAll()
-    request.onsuccess=()=>resolve((request.result as Chat[]).sort((a,b)=>b.updated-a.updated))
-    request.onerror=()=>reject(request.error)
-  })
+  const data = await response.json()
+  if(!response.ok) throw new Error(data.detail || 'Database unavailable')
+  return data
 }
-export async function persist(next:Chat[],previous:Chat[]){
-  if(!db)throw Error('Database unavailable')
-  return new Promise<void>((resolve,reject)=>{
-    const tx=db.transaction('chats','readwrite')
-    tx.oncomplete=()=>resolve()
-    tx.onabort=()=>reject(tx.error)
-    const store=tx.objectStore('chats')
-    const ids=new Set(next.map(c=>c.id))
-    const old=new Set(previous)
-    for(const c of previous)if(!ids.has(c.id))store.delete(c.id)
-    for(const c of next)if(!old.has(c))store.put(c)
+
+export async function loadChats():Promise<Chat[]> {
+  const result = await fetch(base+'/storage',{cache:'no-store',signal:AbortSignal.timeout(30000)})
+  if(!result.ok) throw Error('Storage service unavailable')
+  const {mode} = await result.json()
+  cloud = mode==='neon'
+  if(!cloud){
+    if(mode!=='local'||localStorage.workspaceToken) throw Error('Neon connection is not configured.')
+    lastSaved = await local.loadChats()
+    return lastSaved
+  }
+  token = localStorage.workspaceToken || Array.from(crypto.getRandomValues(new Uint8Array(32)),
+    byte=>byte.toString(16).padStart(2,'0')).join('')
+  localStorage.workspaceToken = token
+  const snapshot = await request('load',{})
+  revision = snapshot.revision
+  lastSaved = snapshot.chats
+  return lastSaved
+}
+
+export function persist(next:Chat[]) {
+  const save = queue.then(async()=>{
+    if(next===lastSaved) return
+    if(cloud){
+      const chats = next.filter(c=>c.doc || c.turns.length || c.title!=='New chat')
+      if(!revision && !chats.length) return
+      const result = await request('save',{revision,chats})
+      revision = result.revision
+    } else {
+      await local.persist(next,lastSaved)
+    }
+    lastSaved = next
   })
+  queue = save.catch(()=>{})
+  return save
+}
+
+export async function importLocal(current:Chat[]){
+  const legacy = await local.loadChats()
+  const ids = new Set(current.map(c=>c.id))
+  const extra = legacy.filter(c=>!ids.has(c.id) && (c.doc || c.turns.length || c.title!=='New chat'))
+  const merged = [...current,...extra]
+  if(extra.length) await persist(merged)
+  return merged
+}
+
+export async function clearLegacy(){
+  const records = await local.loadChats()
+  await local.persist([],records)
 }

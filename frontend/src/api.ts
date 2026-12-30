@@ -1,5 +1,5 @@
 import {post} from './runtime'
-const base = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
+export const base = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 export type Section = {page:number|null,text:string}
 export type Source = Section & {id:number}
 export type Mode = 'summary'|'insights'|'actions'|'ask'
@@ -25,3 +25,4 @@ export async function ask(doc:Attachment,turns:Turn[],mode:Mode,question:string)
     return {reply:await send(),doc}
   }
 }
+

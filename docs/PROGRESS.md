@@ -24,3 +24,6 @@ User screenshot confirms deployed UI and indexed 14-page PDF. Form now reads que
 
 ## Request contention
 User reported immediate busy error after upload. Separated question and document generation slots, retained shared CPU limit and added bounded waits. 14 tests passed, 1 DOCX skip. Mocked simultaneous summary and question passed, plus saturation and release on error. Local npm run build failed resolving axios. Railway rollout and real Gemini responses pending.
+
+## Neon migration
+User reports Railway variable configured. Backend discovery passed 18 tests after separating history rate limits. DOCX and live PostgreSQL tests skipped locally. SQLite exercised revision checks and isolation. Offline frontend build passed. Edge with mock storage passed upload, reload, token continuity and deletion after two browser startup timeouts. Production npm build still missing axios and registry DNS failed. PostgreSQL service test added to CI. Actual Railway/Neon writes and Cloudflare refresh pending.

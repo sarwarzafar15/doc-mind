@@ -1,4 +1,4 @@
-import {loadChats,persist} from './storage'
+import {loadChats,persist,cloud,importLocal,clearLegacy} from './storage'
 import {useState,useRef,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BookOpenText,PanelLeft,Plus,Search,Settings,Moon,Sun,Trash2,Pencil,MessageSquare,FileText,Upload,ArrowUp,Copy,RotateCw,ListChecks,Lightbulb,AlignLeft,LoaderCircle,X,Monitor,ShieldCheck} from 'lucide-react'
@@ -59,14 +59,39 @@ function App({initial}:{initial:Chat[]}){
      if(mode==='ask'&&!retry)questionForm.current?.reset()
    }catch(e){fail((e as Error).message)}finally{wait('')}
  }
- const previous=useRef(initial)
- const [storageError,storageFail]=useState(false)
+ const [storageError,storageFail]=useState('')
+ const [saving,setSaving]=useState(false)
+ const [attempt,retrySave]=useState(0)
+ useEffect(()=>{localStorage.active=active},[active])
  useEffect(()=>{
-   localStorage.active=active
-   const prior=previous.current
-   previous.current=chats
-   void persist(chats,prior).catch(()=>storageFail(true))
- },[chats,active])
+   let current=true
+   setSaving(true)
+   void persist(chats).then(()=>{
+     if(current)storageFail('')
+   }).catch(e=>{
+     if(current)storageFail('Changes unsaved. '+e.message)
+   }).finally(()=>{if(current)setSaving(false)})
+   return ()=>{current=false}
+ },[chats,attempt])
+ useEffect(()=>{
+   if(!saving&&!storageError)return
+   const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true}
+   window.addEventListener('beforeunload',warn)
+   return ()=>window.removeEventListener('beforeunload',warn)
+ },[saving,storageError])
+ async function migrate(clear=false){
+   if(!confirm(clear?'Permanently delete all old browser copies? Neon chats will remain.':'Copy old chats and extracted text from this browser to Neon? Use public files only.'))return
+   modal.current?.close()
+   wait('Updating history…')
+   try{
+     if(clear){await clearLegacy();alert('Old browser copies deleted.')}
+     else {
+       const merged=await importLocal(chats)
+       setChats(merged)
+       alert((merged.length-chats.length)+' conversations imported. Old browser copies remain until you remove them in Settings.')
+     }
+   }catch(e){fail((e as Error).message)}finally{wait('')}
+ }
  const filtered=chats.filter(c=>[c.title,c.doc?.name,...c.turns.flatMap(t=>[t.question,t.answer])].join(' ').toLowerCase().includes(query.toLowerCase()))
  const theme=<button title="Toggle theme" onClick={toggleTheme}>{dark?<Sun/>:<Moon/>}</button>
  return <div className={'app '+(dark?'dark ':'')+(collapsed?'closed ':'')+(mobile?'mobile':'')}>
@@ -88,7 +113,7 @@ function App({initial}:{initial:Chat[]}){
  <main>
   <header><button className="expand" title="Show sidebar" onClick={()=>matchMedia('(max-width: 760px)').matches?show(true):toggleSidebar()}><PanelLeft/></button>
    <span className="truncate font-semibold">{chat.title}</span>
-   <small className="ml-auto flex items-center gap-2 whitespace-nowrap"><Monitor/> This browser only</small>
+   <small className="ml-auto flex items-center gap-2 whitespace-nowrap"><Monitor/> {saving?'Saving…':storageError?'Unsaved':cloud?'Neon · This profile':'This browser only'}</small>
   </header>
   <div className="scroll">
   {!doc?<div className="welcome">
@@ -116,19 +141,31 @@ function App({initial}:{initial:Chat[]}){
    <div ref={bottom}/>
   </article>}
   </div>
-  <footer>{storageError&&<p role="alert">Storage unavailable. Changes may be lost on refresh.</p>}
+  <footer>{storageError&&<p role="alert">{storageError}<button disabled={saving} onClick={()=>retrySave(n=>n+1)}>Retry save</button></p>}
   {busy&&<p role="status"><LoaderCircle className="animate-spin"/>{busy}</p>}
   {error&&<p role="alert">{error}</p>}
   <form ref={questionForm} onSubmit={e=>{e.preventDefault();void send('ask',String(new FormData(e.currentTarget).get('question')??''))}}>
    <input aria-label="Question" disabled={!doc||!!busy} name="question" required maxLength={1500} placeholder={doc?'Ask about your document…':'Upload a document to start chatting'}/>
    <button className="primary" type="submit" title="Send" aria-label="Send question" disabled={!doc||!!busy}><ArrowUp/></button>
   </form>
-  <small><ShieldCheck/>Gemini receives questions and excerpts. Document-wide actions send all text in batches. Use public files only.</small>
+  <small><ShieldCheck/>{cloud?'Neon stores chats and extracted text. ':''}Gemini receives questions and excerpts. Document-wide actions send all text in batches. Use public files only.</small>
   </footer>
  </main>
  <dialog ref={modal}><button className="float-right" title="Close" onClick={()=>modal.current?.close()}><X/></button><h2>Settings</h2>
- <p>Chats and extracted text stay in this browser profile and do not sync across devices. Anyone using this profile can read them. The server processes uploads and holds temporary indexes. Gemini receives excerpts and recent context.</p>
+ <p>{cloud?'Neon stores chats and extracted text. This browser holds the only access token. Clearing site data loses access. Delete chats here first.':'Neon is not configured. Chats stay in this browser.'} Anyone using this profile can read them. The server processes uploads and holds temporary indexes. Gemini receives excerpts and recent context.</p>
+ {cloud&&<>
+ <button disabled={!!busy||saving||!!storageError} onClick={()=>migrate()}>Import old browser chats to Neon</button>
+ <button disabled={!!busy||saving||!!storageError} onClick={()=>migrate(true)}>Delete old browser copies</button>
+ </>}
  <button disabled={!!busy} onClick={()=>remove(chats)}><Trash2/>Clear all chats and documents</button></dialog>
  </div>
 }
-loadChats().catch(()=>[]).then(initial=>createRoot(document.getElementById('root')!).render(<App initial={initial}/>))
+const root=createRoot(document.getElementById('root')!)
+async function start(){
+  root.render(<p className="p-6">Loading your chats…</p>)
+  try{root.render(<App initial={await loadChats()}/>)}catch{
+    root.render(<div className="p-6" role="alert">Could not load chat history. Check the API and database connection.
+      <button className="primary" onClick={start}>Retry</button></div>)
+  }
+}
+void start()

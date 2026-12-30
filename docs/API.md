@@ -22,3 +22,6 @@ Errors include detail. Handle 410 by restoring the same chat's sections and retr
 Generation uses the Gemini OpenAI-compatible endpoint. Set GEMINI_API_KEY and GEMINI_MODEL on the API service only.
 
 Capacity waits up to 12 seconds per slot. A saturated slot returns 503 with Retry-After of 5 seconds. Gemini quota errors use 429.
+
+## History
+GET /storage reports configured mode (neon or local), not database readiness. POST /history/load with {} returns {revision,chats}. POST /history/save accepts that shape and atomically increments revision. Both require Authorization Bearer followed by 64 random lowercase hex characters. Never log this header. Revision 0 inserts a workspace. Stale writes return 409. Saving an empty list clears the stored conversations. Limit 4 MiB serialized chat data, with 413 for overflow. Storage errors return generic 503. History has a separate rate limit.

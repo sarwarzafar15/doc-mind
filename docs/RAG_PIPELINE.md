@@ -10,3 +10,4 @@
 The model, temperature, window size, overlap and top K can be configured as documented in backend/.env.example. Window size must be at most 250 and overlap smaller. No lexical fallback is enabled. Run python prepare.py from backend to download model files and check a car/automobile query. Linux reports process peak resident memory for this small test only.
 
 Question retrieval shares the CPU limit with indexing. Remote generation releases CPU capacity and allows one question alongside one document-wide action.
+Neon persists extracted sections and citations. Vectors stay in API memory. After eviction the browser restores the active document from sections loaded from Neon.

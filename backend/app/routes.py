@@ -60,8 +60,9 @@ def register(app):
                 return JSONResponse({"detail": "Missing size or request too large."}, 413)
             now = time.monotonic()
             ip = request.client.host if request.client else "local"
-            bucket = traffic.setdefault(ip, deque())
-            traffic.move_to_end(ip)
+            bucket_key = (ip, request.url.path.startswith("/history/"))
+            bucket = traffic.setdefault(bucket_key, deque())
+            traffic.move_to_end(bucket_key)
             if len(traffic) > 2048:
                 traffic.popitem(last=False)
             while bucket and now - bucket[0] >= 60:
