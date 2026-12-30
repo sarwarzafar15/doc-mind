@@ -1,0 +1,14 @@
+# Development log
+
+## 1 · Foundation
+Found an existing starter scaffold. Verified three health/CORS tests using Python 3.13 with PYTHONPATH=.venv/lib and built the starter with Node 26 and npm 11. Local git init denied and GitHub and npm DNS failed. Initialized public main with AGENTS.md via GitHub connector. Local cache lacks tokenizers and python-docx. Real model inference and peak memory remain to be measured.
+## 2 · Ingestion
+Six passing tests including malformed input and PDF page cap. DOCX round trip skipped locally due to missing dependency.
+## 3 · Retrieval
+10 pass, 1 skipped. Synthetic vectors and mocked generation cover isolation, expiry, summary coverage, invalid citations and quota. Hugging Face DNS unavailable here. prepare.py will test real semantic rank and print peak RSS during Render build.
+## 4 · Workspace
+Implemented themes, sidebar, search, file drop, actions and citations. npm install failed ENOTFOUND. TypeScript and Vite offline preview passed using fetch, React state and plain text. Standard dependencies required for production.
+## 5 · Local history
+IndexedDB and reindex retry integrated. Offline build passed. Production build failed resolving axios after registry DNS failure.
+## 6 · Integration
+Edge headless, 390px: offline preview passed synthetic upload, 410 reconstruction, citation, second chat, refresh and reopen with mocked endpoints. Chrome failed to launch. GitHub workflow present but no run reported.

@@ -41,7 +41,7 @@ function App({initial}:{initial:Chat[]}){
  async function attach(file?:File){
    if(!file||doc||busy)return
    if(!/\.(pdf|docx|txt)$/i.test(file.name)||file.size>5242880||!file.size)return fail('Choose a nonempty PDF, DOCX or TXT up to 5 MB.')
-   wait('Reading and indexing your document.');fail('')
+   wait('Reading and indexing your document…');fail('')
    try{
      const doc=await upload(file)
      update({...chat,doc,title:chat.title==='New chat'?file.name.replace(/\.[^.]+$/,''):chat.title,updated:Date.now()})
@@ -49,7 +49,7 @@ function App({initial}:{initial:Chat[]}){
  }
  async function send(mode:Mode,question:string,retry=false){
    if(!doc||busy||!question.trim())return
-   wait(mode==='ask'?'Finding evidence.':'Reviewing all sections.');fail('')
+   wait(mode==='ask'?'Finding evidence…':'Reviewing all sections…');fail('')
    try{
      const turns=retry?chat.turns.slice(0,-1):chat.turns
      const result=await ask(doc,turns,mode,question.trim())
@@ -94,14 +94,14 @@ function App({initial}:{initial:Chat[]}){
    <h1>Chat with your document</h1>
    <p>Explore the details, find answers and check the sources.</p>
    <div className={'drop '+(drag?'drag':'')} onDragOver={e=>{e.preventDefault();highlight(true)}} onDragLeave={()=>highlight(false)} onDrop={e=>{e.preventDefault();highlight(false);void attach(e.dataTransfer.files[0])}}>
-    <h2>Drop a document here</h2><p>PDF, DOCX or TXT � Up to 5 MB � 50 PDF pages</p>
+    <h2>Drop a document here</h2><p>PDF, DOCX or TXT · Up to 5 MB · 50 PDF pages</p>
     <input hidden type="file" ref={input} accept=".pdf,.docx,.txt" onChange={e=>{void attach(e.target.files?.[0]);e.target.value=''}}/>
     <button className="primary" disabled={!!busy} onClick={()=>input.current?.click()}><Upload/>Choose file</button>
    </div>
    <div className="features">{actions.map(([key,label,Icon])=><span key={key}><Icon/>{label}</span>)}</div>
   </div>:<article>
    <div className="attachment"><FileText/><div className="min-w-0"><h2 className="truncate">{doc.name}</h2>
-   <small>{Math.ceil(doc.bytes/1024)} KB � {doc.sections.reduce((n,s)=>n+s.text.split(/\s+/).length,0).toLocaleString()} words � {doc.chunks} chunks {doc.sections[0].page?' � '+doc.sections.length+' text pages':''}</small></div></div>
+   <small>{Math.ceil(doc.bytes/1024)} KB · {doc.sections.reduce((n,s)=>n+s.text.split(/\s+/).length,0).toLocaleString()} words · {doc.chunks} chunks {doc.sections[0].page?' · '+doc.sections.length+' text pages':''}</small></div></div>
    <div className="features">{actions.map(([key,label,Icon])=><button disabled={!!busy} key={key} onClick={()=>send(key,label)}><Icon/>{label}</button>)}</div>
    {chat.turns.map((t,i)=><section key={i}>
     <div className="question">{t.question}</div>
@@ -118,7 +118,7 @@ function App({initial}:{initial:Chat[]}){
   {busy&&<p role="status"><LoaderCircle className="animate-spin"/>{busy}</p>}
   {error&&<p role="alert">{error}</p>}
   <form onSubmit={e=>{e.preventDefault();void send('ask',draft)}}>
-   <input aria-label="Question" disabled={!doc||!!busy} value={draft} maxLength={1500} onChange={e=>type(e.target.value)} placeholder={doc?'Ask about your document.':'Upload a document to start chatting'}/>
+   <input aria-label="Question" disabled={!doc||!!busy} value={draft} maxLength={1500} onChange={e=>type(e.target.value)} placeholder={doc?'Ask about your document…':'Upload a document to start chatting'}/>
    <button className="primary" title="Send" disabled={!doc||!!draft.trim()||!!busy}><ArrowUp/></button>
   </form>
   <small><ShieldCheck/>Groq receives questions and excerpts. Document-wide actions send all text in batches. Use public files only.</small>
