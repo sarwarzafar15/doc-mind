@@ -1,7 +1,7 @@
 import {loadChats,persist,cloud,importLocal,clearLegacy} from './storage'
 import {useState,useRef,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
-import {BookOpenText,PanelLeft,Plus,Search,Settings,Moon,Sun,Trash2,Pencil,MessageSquare,FileText,Upload,ArrowUp,Copy,RotateCw,ListChecks,Lightbulb,AlignLeft,LoaderCircle,X,Monitor,ShieldCheck} from 'lucide-react'
+import {BookOpenText,PanelLeft,Plus,Search,Settings,Moon,Sun,Trash2,Pencil,MessageSquare,FileText,Upload,ArrowUp,Copy,RotateCw,ListChecks,Lightbulb,AlignLeft,LoaderCircle,X,ShieldCheck} from 'lucide-react'
 import {ask,upload,forget,type Chat,type Mode} from './api'
 import {Answer,useUI} from './runtime'
 import './style.css'
@@ -113,7 +113,6 @@ function App({initial}:{initial:Chat[]}){
  <main>
   <header><button className="expand" title="Show sidebar" onClick={()=>matchMedia('(max-width: 760px)').matches?show(true):toggleSidebar()}><PanelLeft/></button>
    <span className="truncate font-semibold">{chat.title}</span>
-   <small className="ml-auto flex items-center gap-2 whitespace-nowrap"><Monitor/> {saving?'Saving…':storageError?'Unsaved':cloud?'Neon · This profile':'This browser only'}</small>
   </header>
   <div className="scroll">
   {!doc?<div className="welcome">
